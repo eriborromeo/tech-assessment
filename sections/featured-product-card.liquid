@@ -1,0 +1,21 @@
+{% assign product = all_products['plain-t-shirt'] %}
+
+<section class="mx-auto max-w-7xl px-10 py-16 flex justify-start items-start">
+
+  {% if product %}
+    {% render 'product-card', product: product %}
+  {% endif %}
+
+</section>
+
+{% schema %}
+{
+  "name": "Featured Product Card",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Featured Product Card"
+    }
+  ]
+}
+{% endschema %}

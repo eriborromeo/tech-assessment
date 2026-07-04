@@ -1,0 +1,195 @@
+{% assign has_color_option = false %}
+{% assign color_option_key = nil %}
+
+{% for option in product.options_with_values %}
+  {% if option.name == "Color" or option.name == "Colour" %}
+    {% assign has_color_option = true %}
+    {% capture color_option_key %}option{{ forloop.index }}{% endcapture %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+
+{% assign default_variant = product.selected_or_first_available_variant %}
+
+{% if has_color_option and color_option_key %}
+  {% assign variant_colors = product.variants | map: color_option_key %}
+  {% assign unique_colors = variant_colors | uniq %}
+  {% assign preferred_colors = "Orange,Green,Blue,Yellow,Pink,Navy" | split: "," %}
+  
+  {% assign first_existing_color = nil %}
+  {% for preferred_color in preferred_colors %}
+    {% if unique_colors contains preferred_color %}
+      {% assign first_existing_color = preferred_color %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+  
+  {% if first_existing_color == nil and unique_colors.size > 0 %}
+    {% assign first_existing_color = unique_colors | first %}
+  {% endif %}
+  
+  {% if first_existing_color %}
+    {% assign matched_variant = product.variants | where: color_option_key, first_existing_color | first %}
+    {% if matched_variant %}
+      {% assign default_variant = matched_variant %}
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{% assign default_color_downcase = default_variant.option1 | downcase %}
+{% assign default_secondary_image = nil %}
+{% for image in product.images %}
+  {% assign image_src_downcase = image.src | downcase %}
+  {% assign search_key = default_color_downcase | append: '-secondary' %}
+  {% if image_src_downcase contains search_key %}
+    {% assign default_secondary_image = image %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+{% if default_secondary_image == nil and product.images.size > 1 %}
+  {% assign default_secondary_image = product.images[1] %}
+{% endif %}
+
+<div class="product-card-wrapper w-full max-w-[315px] ml-0 mr-auto self-start" style="font-family: 'Roboto', sans-serif;" data-product-id="{{ product.id }}">
+
+  <!-- Product Image Container with Hover Secondary Image -->
+  <div class="relative w-full h-[340px] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white p-6 flex items-center justify-center group">
+
+    {% if product.compare_at_price > product.price %}
+      <div class="absolute left-[16px] top-[16px] z-20 rounded-[20.48px] border border-[#FF0000] bg-white px-[10.24px] py-[5.12px] text-[12.3px] font-medium leading-[14.34px] text-center text-[#FF0000]" style="font-family: 'Franklin Gothic ATF', 'Franklin Gothic Medium', 'Arial Bold', sans-serif;">
+        On Sale!
+      </div>
+    {% endif %}
+
+    <!-- Primary Product Image -->
+    <img
+      class="product-card-main-image w-full h-full object-contain transition-opacity duration-300 group-hover:opacity-0"
+      src="{{ default_variant.image | default: product.featured_image | image_url: width: 600 }}"
+      alt="{{ product.title }}"
+      data-product-id="{{ product.id }}">
+
+    <!-- Secondary Image - Shows on Hover -->
+    {% if default_secondary_image %}
+      <img
+        class="product-card-secondary-image absolute inset-0 w-full h-full object-contain p-6 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        src="{{ default_secondary_image | image_url: width: 600 }}"
+        alt="{{ product.title }} - Alternate">
+    {% endif %}
+
+  </div>
+
+  <!-- Variant Color Swatches -->
+  {% assign has_color_option = false %}
+  {% assign color_option_key = nil %}
+  
+  {% for option in product.options_with_values %}
+    {% if option.name == "Color" or option.name == "Colour" %}
+      {% assign has_color_option = true %}
+      {% capture color_option_key %}option{{ forloop.index }}{% endcapture %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% if has_color_option and color_option_key %}
+    <div class="mt-4 flex flex-wrap gap-2.5">
+      {% assign variant_colors = product.variants | map: color_option_key %}
+      {% assign unique_colors = variant_colors | uniq %}
+      
+      {% assign preferred_colors = "Orange,Green,Blue,Yellow,Pink,Navy" | split: "," %}
+      
+      {% comment %} Render preferred colors first {% endcomment %}
+      {% for preferred_color in preferred_colors %}
+        {% if unique_colors contains preferred_color %}
+          {% assign color_name = preferred_color %}
+          {% assign variant_for_color = product.variants | where: color_option_key, color_name | first %}
+          {% if variant_for_color %}
+            {% assign color_hex = '#999999' %}
+            {% case color_name %}
+              {% when 'Orange' %}
+                {% assign color_hex = '#F97316' %}
+              {% when 'Green' %}
+                {% assign color_hex = '#008000' %}
+              {% when 'Blue' %}
+                {% assign color_hex = '#0066CC' %}
+              {% when 'Yellow' %}
+                {% assign color_hex = '#FDE047' %}
+              {% when 'Pink' %}
+                {% assign color_hex = '#FBCFE8' %}
+              {% when 'Navy' %}
+                {% assign color_hex = '#0F172A' %}
+            {% endcase %}
+            
+            {% assign color_downcase = color_name | downcase %}
+            {% assign secondary_image = nil %}
+            {% for image in product.images %}
+              {% assign image_src_downcase = image.src | downcase %}
+              {% assign search_key = color_downcase | append: '-secondary' %}
+              {% if image_src_downcase contains search_key %}
+                {% assign secondary_image = image %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+            
+            <button
+              class="product-card-swatch {% if default_variant.option1 == color_name %}active{% endif %} h-6 w-6 rounded-full border-0 transition-all duration-200 hover:scale-110 focus:outline-none"
+              type="button"
+              data-variant-image="{{ variant_for_color.image | image_url: width: 600 }}"
+              {% if secondary_image %}
+                data-secondary-image="{{ secondary_image | image_url: width: 600 }}"
+              {% endif %}
+              data-color="{{ color_name }}"
+              style="background-color: {{ color_hex }};">
+              <span class="sr-only">{{ color_name }}</span>
+            </button>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+      
+      {% comment %} Render any other non-preferred colors {% endcomment %}
+      {% for color_name in unique_colors %}
+        {% unless preferred_colors contains color_name %}
+          {% assign variant_for_color = product.variants | where: color_option_key, color_name | first %}
+          {% if variant_for_color %}
+            {% assign color_hex = '#999999' %}
+            
+            <button
+              class="product-card-swatch {% if default_variant.option1 == color_name %}active{% endif %} h-6 w-6 rounded-full border-0 transition-all duration-200 hover:scale-110 focus:outline-none"
+              type="button"
+              data-variant-image="{{ variant_for_color.image | image_url: width: 600 }}"
+              data-color="{{ color_name }}"
+              style="background-color: {{ color_hex }};">
+              <span class="sr-only">{{ color_name }}</span>
+            </button>
+          {% endif %}
+        {% endunless %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Brand Name -->
+  <p class="mt-4 text-[14px] font-normal leading-[16px] !text-[#475569]">
+    {{ product.vendor }}
+  </p>
+
+  <!-- Product Title -->
+  <h3 class="mt-1 text-[16px] font-medium leading-[18px] !text-[#0A4874]">
+    {{ product.title | replace: "T-Shirt", "T-shirt" }}
+  </h3>
+
+  <!-- Pricing -->
+  <div class="mt-1.5 flex items-center gap-2">
+    {% if product.compare_at_price > product.price %}
+      <span class="text-[14px]" style="font-family: 'Roboto', sans-serif !important; font-weight: 400 !important; font-size: 14px !important; line-height: 16px !important; text-decoration: line-through !important; color: #1e293b !important; text-align: center !important;">
+        {{ product.compare_at_price | money }}
+      </span>
+      <span class="text-[14px]" style="font-family: 'Roboto', sans-serif !important; font-weight: 400 !important; font-size: 14px !important; line-height: 16px !important; text-decoration: none !important; color: #FF0000 !important; text-align: center !important;">
+        {{ product.price | money }}
+      </span>
+    {% else %}
+      <span class="text-[14px]" style="font-family: 'Roboto', sans-serif !important; font-weight: 400 !important; font-size: 14px !important; line-height: 16px !important; text-decoration: none !important; color: #0A4874 !important; text-align: center !important;">
+        {{ product.price | money }}
+      </span>
+    {% endif %}
+  </div>
+
+</div>

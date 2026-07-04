@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+.product-card-swatch.active {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #000000;
+}
